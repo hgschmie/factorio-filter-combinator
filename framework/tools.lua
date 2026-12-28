@@ -7,9 +7,9 @@ local util = require('util')
 
 ---@class FrameworkTools
 ---@field STATUS_TABLE table<defines.entity_status, string>
----@field STATUS_SPRITES table<defines.entity_status, string>
+---@field STATUS_SPRITES table<defines.entity_status, SpritePath>
 ---@field STATUS_NAMES table<defines.entity_status, string>
----@field STATUS_LEDS table<string, string>
+---@field STATUS_LEDS table<string, SpritePath>
 local Tools = {
     STATUS_LEDS = {},
     STATUS_TABLE = {},
@@ -45,6 +45,7 @@ for name, idx in pairs(defines.entity_status) do
 end
 
 for status, led in pairs(Tools.STATUS_TABLE) do
+    ---@cast status defines.entity_status
     Tools.STATUS_SPRITES[status] = Tools.STATUS_LEDS[led]
 end
 

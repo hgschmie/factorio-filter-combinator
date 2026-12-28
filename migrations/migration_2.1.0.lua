@@ -11,7 +11,9 @@ local const = require('lib.constants')
 ------------------------------------------------------------------------
 
 for _, force in pairs(game.forces) do
-    if force.technologies['circuit-network'].researched then
-        force.recipes[const.filter_combinator_name].enabled = true
+    local recipe = force.recipes[const.filter_combinator_name]
+    ---@cast recipe -?
+    if force.technologies['circuit-network'] and force.technologies['circuit-network'].researched then
+        recipe.enabled = true
     end
 end

@@ -6,14 +6,6 @@ local Event = require('stdlib.event.event')
 
 local const = require('lib.constants')
 
----@class epd.Event: EventData
----@field player_index uint                 Player index
----@field moved_entity LuaEntity            The entity that was moved. See 'transporter mode' note below
----@field start_pos MapPosition             The start position from which the entity was moved
----@field start_direction defines.direction The start direction of the entity (since 2.5.0)
----@field start_unit_number integer?        The original unit number of the entity (since 2.5.0)
-
-
 ---@param event epd.Event
 local function picker_dollies_moved(event)
     local moved_entity = event.moved_entity
@@ -24,12 +16,14 @@ local function picker_dollies_moved(event)
 end
 
 local function picker_dollies_init()
-    if remote.interfaces['PickerDollies']['dolly_moved_entity_id'] then
-        Event.on_event(remote.call('PickerDollies', 'dolly_moved_entity_id'), picker_dollies_moved)
-    end
+    if remote.interfaces['PickerDollies'] then
+        if remote.interfaces['PickerDollies']['dolly_moved_entity_id'] then
+            Event.on_event(remote.call('PickerDollies', 'dolly_moved_entity_id'), picker_dollies_moved)
+        end
 
-    if remote.interfaces['PickerDollies']['add_oblong_name'] then
-        remote.call('PickerDollies', 'add_oblong_name', const.filter_combinator_name)
+        if remote.interfaces['PickerDollies']['add_oblong_name'] then
+            remote.call('PickerDollies', 'add_oblong_name', const.filter_combinator_name)
+        end
     end
 end
 

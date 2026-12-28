@@ -1,6 +1,8 @@
 This, Framework = require('lib.init')()
 
 for main_unit_number, fc_entity in pairs(This.fico:entities()) do
+    ---@cast fc_entity.ref -?
+    ---@cast fc_entity.ref.main-?
     if not fc_entity.ref.main.valid then
         This.fico:destroy(main_unit_number)
     else
@@ -13,14 +15,17 @@ for main_unit_number, fc_entity in pairs(This.fico:entities()) do
             end
         end
 
+        ---@cast fc_entity.config.signals Signal[]?
         if fc_entity.config.signals then
             -- migrate old config
             local filters = {}
             for _, signal in pairs(fc_entity.config.signals) do
+                ---@cast signal.signal +?
                 if signal.signal then
+                    ---@cast signal.signal.name -?
                     -- only add signals that actually exist
                     local type = signal.signal.type == 'virtual' and 'virtual_signal' or signal.signal.type
-                    if prototypes[type][signal.name] then
+                    if prototypes[type][signal.signal.name] then
                         ---@type LogisticFilter
                         local filter = {
                             value = { name = signal.signal.name, type = signal.signal.type, quality = 'normal' },
@@ -43,4 +48,5 @@ for main_unit_number, fc_entity in pairs(This.fico:entities()) do
     end
 end
 
+---@diagnostic disable-next-line: inject-field
 storage.all_signals = nil

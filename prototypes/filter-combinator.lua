@@ -12,7 +12,9 @@ local function update_sprite(sprite, filename, x, y)
     sprite.y = y or 0
 end
 
-local fc = util.copy(data.raw['arithmetic-combinator']['arithmetic-combinator']) --[[@as ArithmeticCombinatorPrototype ]]
+local fc = assert(util.copy(data.raw['arithmetic-combinator']['arithmetic-combinator']))
+
+assert(fc.and_symbol_sprites)
 
 local sprite_h = util.copy(fc.and_symbol_sprites.north)
 update_sprite(sprite_h, 'hr-filter-combinator-improved-display')
@@ -32,6 +34,8 @@ end
 
 -- EntityPrototype
 fc.icon = const:png('filter-combinator-improved')
+
+---@cast fc.minable -?
 fc.minable.result = fc.name
 
 data:extend { fc }

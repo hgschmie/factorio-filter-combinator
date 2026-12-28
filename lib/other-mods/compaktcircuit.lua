@@ -69,27 +69,31 @@ end
 
 return {
     data_updates = function()
+        ---@cast data.raw +?
         assert(data.raw)
 
         local data_util = require('framework.prototypes.data-util')
 
-        local fc_entity_packed = data_util.copy_entity_prototype(data.raw['arithmetic-combinator'][const.filter_combinator_name],
-            const.filter_combinator_name_packed, true) --[[@as ArithmeticCombinatorPrototype ]]
+        ---@type data.ArithmeticCombinatorPrototype?
+        local fc_entity_packed = data_util.copy_entity_prototype(data.raw['arithmetic-combinator'][const.filter_combinator_name], const.filter_combinator_name_packed, true)
 
-        -- ArithmeticCombinatorPrototype
-        for _, field in pairs(const.ac_sprites) do
-            fc_entity_packed[field] = util.empty_sprite()
+        if fc_entity_packed then
+            -- ArithmeticCombinatorPrototype
+            for _, field in pairs(const.ac_sprites) do
+                fc_entity_packed[field] = util.empty_sprite()
+            end
+
+            fc_entity_packed.hidden = true
+            fc_entity_packed.hidden_in_factoriopedia = true
+
+            data:extend { fc_entity_packed }
         end
-
-        fc_entity_packed.hidden = true
-        fc_entity_packed.hidden_in_factoriopedia = true
-
-        data:extend { fc_entity_packed }
     end,
 
     --------------------------------------------------------------------------------
 
     runtime = function()
+        ---@cast script +?
         assert(script)
 
         local Event = require('stdlib.event.event')

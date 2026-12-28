@@ -1,6 +1,7 @@
 ------------------------------------------------------------------------
 -- Filter combinator main code
 ------------------------------------------------------------------------
+---@cast script +?
 assert(script)
 
 local table = require('stdlib.utils.table')
@@ -36,6 +37,7 @@ local function create_config(parent_config)
     local config = {}
     -- iterate over all field names given in the default_config
     for field_name, _ in pairs(default_config) do
+        ---@cast field_name string
         if parent_config[field_name] ~= nil then
             config[field_name] = parent_config[field_name]
         else
@@ -43,7 +45,7 @@ local function create_config(parent_config)
         end
     end
 
-    return config
+    return config --[[@as FilterCombinatorConfig ]]
 end
 
 ---@param entity_id integer
@@ -80,7 +82,7 @@ function FiCo:entities()
 end
 
 --- Returns data for a given filter combinator
----@param entity_id integer main unit number (== entity id)
+---@param entity_id uint64 main unit number (== entity id)
 ---@return FilterCombinatorData? entity
 function FiCo:entity(entity_id)
     return This:storage().fc[entity_id]
@@ -123,11 +125,13 @@ local function assign_filters(control, filters)
     ---@type integer
     local idx = 0
 
-    ---@type table<string, table<string, table<string, number>>>
+    ---@type table<SignalIDType, table<string, table<QualityID, integer>>>
     local cache = {}
 
-    for i, filter in pairs(filters) do
+    for _, filter in pairs(filters) do
         local signal = filter.value --[[@as SignalFilter]]
+        ---@cast filter.min -?
+
         local type = signal.type or 'item'
         cache[type] = cache[type] or {}
         cache[type][signal.name] = cache[type][signal.name] or {}
@@ -137,7 +141,7 @@ local function assign_filters(control, filters)
             index = idx
             cache[type][signal.name][signal.quality] = index
             idx = idx + 1
-            local section = control.sections[math.floor(index / 1000) + 1] or control.add_section()
+            local section = assert(control.sections[math.floor(index / 1000) + 1] or control.add_section())
 
             local pos = index % 1000 + 1
             section.set_slot(pos, filter)
@@ -145,7 +149,9 @@ local function assign_filters(control, filters)
             local section = assert(control.sections[math.floor(index / 1000) + 1])
 
             local pos = index % 1000 + 1
-            filter.min = filter.min + section.filters[pos].min
+            if section.filters[pos] then
+                filter.min = filter.min + (section.filters[pos].min or 0)
+            end
             section.set_slot(pos, filter)
         end
     end
@@ -162,13 +168,17 @@ end
 ---@field dst_circuit string?
 ---@field wire string?
 
+---@type table<defines.wire_type, string>
 local invert_table = table.invert(defines.wire_type)
 
+---@param circuit string
+---@param wire string
+---@return defines.wire_connector_id
 local function get_wire_name(circuit, wire)
     circuit = circuit and 'combinator_' .. circuit or 'circuit'
 
     local wire_name = circuit .. '_' .. wire
-    return defines.wire_connector_id[wire_name]
+    return defines.wire_connector_id[wire_name] --[[@as defines.wire_connector_id ]]
 end
 
 ---@param fc_entity FilterCombinatorData
@@ -177,12 +187,17 @@ end
 local function connect_wire(fc_entity, wire_cfg, wire_type)
     wire_type = wire_type or defines.wire_type
     local wire = wire_type[wire_cfg.wire or 'red']
+    ---@cast wire -?
     local wire_name = invert_table[wire]
+    ---@cast wire_name -?
 
     assert(fc_entity.ref[wire_cfg.src])
     assert(fc_entity.ref[wire_cfg.dst])
 
+    ---@cast wire_cfg.src_circuit -?
     local src_connector = fc_entity.ref[wire_cfg.src].get_wire_connector(get_wire_name(wire_cfg.src_circuit, wire_name), false)
+
+    ---@cast wire_cfg.dst_circuit -?
     local dst_connector = fc_entity.ref[wire_cfg.dst].get_wire_connector(get_wire_name(wire_cfg.dst_circuit, wire_name), false)
 
     if src_connector and dst_connector then
@@ -194,16 +209,22 @@ end
 ---@param wire_cfg FcWireConfig
 local function disconnect_wire(fc_entity, wire_cfg)
     local wire = defines.wire_type[wire_cfg.wire or 'red']
+    ---@cast wire -?
     local wire_name = invert_table[wire]
+    ---@cast wire_name -?
 
     assert(fc_entity.ref[wire_cfg.src])
 
+    ---@cast wire_cfg.src_circuit -?
+    local src_connector = assert(wire_cfg.src and fc_entity.ref[wire_cfg.src].get_wire_connector(get_wire_name(wire_cfg.src_circuit, wire_name), true))
+
+    local dst_connector
+
     if wire_cfg.dst then
         assert(fc_entity.ref[wire_cfg.dst])
+        ---@cast wire_cfg.dst_circuit -?
+        dst_connector = wire_cfg.dst and fc_entity.ref[wire_cfg.dst].get_wire_connector(get_wire_name(wire_cfg.dst_circuit, wire_name), true)
     end
-
-    local src_connector = assert(wire_cfg.src and fc_entity.ref[wire_cfg.src].get_wire_connector(get_wire_name(wire_cfg.src_circuit, wire_name), true))
-    local dst_connector = wire_cfg.dst and fc_entity.ref[wire_cfg.dst].get_wire_connector(get_wire_name(wire_cfg.dst_circuit, wire_name), true)
 
     if dst_connector then
         src_connector.disconnect_from(dst_connector, defines.wire_origin.script)
@@ -231,20 +252,21 @@ local sub_entities = {
     { id = 'sig_shift',  type = 'ac', x = -2, y = 0, desc = 'Shifts values to 0/2^31' },
 }
 
+---@type SignalID
 local signal_each = { type = 'virtual', name = 'signal-each', quality = 'normal' }
 
 ---@class DcConfig
 ---@field src string
----@field first_signal string?
----@field comparator string
----@field second_constant number
----@field output_signal string?
+---@field first_signal SignalID?
+---@field comparator ComparatorString
+---@field second_constant integer
+---@field output_signal SignalID?
 ---@field copy_count_from_input boolean?
 ---@field red_network boolean?
 ---@field green_network boolean?
 
 ---@type table<string, DcConfig[]>
-local dc_config = {
+local DC_CONFIG = {
     init = {
         { src = 'pos_split', comparator = '>',  second_constant = 0 },
         { src = 'neg_split', comparator = '<',  second_constant = 0 },
@@ -270,14 +292,14 @@ local dc_config = {
 
 ---@type table<string, AcConfig[]>
 
-local ac_config = {
+local AC_CONFIG = {
     init = {
         { src = 'sig_shift', operation = '<<', second_constant = 31, }
     }
 }
 
 ---@type table<string, FcWireConfig[]>
-local wiring = {
+local WIRING = {
     -- the base wiring that needs to be done when the fc is created
     init = {
         -- all data path connections use red wires
@@ -378,19 +400,22 @@ end
 ---@param fc_entity FilterCombinatorData
 ---@param dc_config DcConfig
 local function configure_dc(fc_entity, dc_config)
+
+    ---@type DeciderCombinatorCondition
     local condition = {
         first_signal = dc_config.first_signal or signal_each,
         comparator = dc_config.comparator,
         constant = dc_config.second_constant
     }
 
+    ---@type DeciderCombinatorOutput
     local output = {
         signal = dc_config.output_signal or signal_each,
         copy_count_from_input = dc_config.copy_count_from_input,
         networks = { red = dc_config.red_network == nil and true or dc_config.red_network, green = dc_config.green_network == nil and true or dc_config.green_network, }
     }
 
-    local dc_control_behavior = assert(fc_entity.ref[dc_config.src].get_or_create_control_behavior()) --[[@as LuaDeciderCombinatorControlBehavior]]
+    local dc_control_behavior = assert(fc_entity.ref[dc_config.src]).get_or_create_control_behavior() --[[@as LuaDeciderCombinatorControlBehavior]]
     dc_control_behavior.set_condition(1, condition)
     dc_control_behavior.set_output(1, output)
 end
@@ -408,7 +433,8 @@ function FiCo:reconfigure(fc_entity, fc_config)
         fc_entity.config.status = old_config.status
     end
 
-    local enabled = fc_entity.config.enabled and tools.STATUS_TABLE[fc_entity.config.status] ~= 'RED'
+    local status = fc_entity.config.status
+    local enabled = fc_entity.config.enabled and tools.STATUS_TABLE[status] ~= 'RED'
 
     ---@type table<string, string>
     local wire_state = table.array_to_dictionary(table_size(fc_entity.state.wires) > 0 and fc_entity.state.wires or
@@ -427,21 +453,23 @@ function FiCo:reconfigure(fc_entity, fc_config)
     -- disconnect all wires
     for name in pairs(wire_state) do
         if not wire_config[name] then
-            for _, cfg in pairs(wiring[name]) do
+            assert(WIRING[name])
+            for _, cfg in pairs(WIRING[name]) do
                 disconnect_wire(fc_entity, cfg)
             end
         end
     end
 
     for name in pairs(wire_config) do
-        for _, cfg in pairs(wiring[name]) do
+        assert(WIRING[name])
+        for _, cfg in pairs(WIRING[name]) do
             connect_wire(fc_entity, cfg)
         end
     end
 
     fc_entity.state.wires = table.keys(wire_config)
 
-    local signals_control_behavior = assert(fc_entity.ref.signals.get_or_create_control_behavior()) --[[@as LuaConstantCombinatorControlBehavior ]]
+    local signals_control_behavior = assert(fc_entity.ref.signals).get_or_create_control_behavior() --[[@as LuaConstantCombinatorControlBehavior ]]
     signals_control_behavior.enabled = enabled
 
     if not enabled then return end
@@ -455,7 +483,8 @@ function FiCo:reconfigure(fc_entity, fc_config)
     -- control include/exclude
     local dc_cfg = fc_entity.config.include_mode and 'include' or 'exclude'
     if dc_cfg ~= fc_entity.state.dc then
-        for _, behavior in pairs(dc_config[dc_cfg]) do
+        assert(DC_CONFIG[dc_cfg])
+        for _, behavior in pairs(DC_CONFIG[dc_cfg]) do
             configure_dc(fc_entity, behavior)
         end
     end
@@ -482,30 +511,32 @@ function FiCo:create_sub_entities(fc_entity)
         }
     end
 
-    local signals_control_behavior = assert(fc_entity.ref.signals.get_or_create_control_behavior()) --[[@as LuaConstantCombinatorControlBehavior]]
+    local signals_control_behavior = assert(fc_entity.ref.signals).get_or_create_control_behavior() --[[@as LuaConstantCombinatorControlBehavior]]
     for i = signals_control_behavior.sections_count, 1, -1 do
         signals_control_behavior.remove_section(i)
     end
 
     -- setup all the sub-entities
-    for _, behavior in pairs(ac_config.init) do
+    for _, behavior in pairs(AC_CONFIG.init) do
+        ---@type ArithmeticCombinatorParameters
         local parameters = {
             first_signal = behavior.first_signal or signal_each,
             output_signal = behavior.output_signal or signal_each,
             operation = behavior.operation,
-            copy_count_from_input = behavior.copy_count_from_input,
             second_constant = behavior.second_constant
         }
-        local ac_control_behavior = fc_entity.ref[behavior.src].get_or_create_control_behavior() --[[@as LuaArithmeticCombinatorControlBehavior]]
+        local ac_control_behavior = assert(fc_entity.ref[behavior.src]).get_or_create_control_behavior() --[[@as LuaArithmeticCombinatorControlBehavior]]
         ac_control_behavior.parameters = parameters
     end
 
-    for _, behavior in pairs(dc_config.init) do
+    assert(DC_CONFIG.init)
+    for _, behavior in pairs(DC_CONFIG.init) do
         configure_dc(fc_entity, behavior)
     end
 
     -- setup the initial wiring
-    for _, connect in pairs(wiring.init) do
+    assert(WIRING.init)
+    for _, connect in pairs(WIRING.init) do
         connect_wire(fc_entity, connect)
     end
 end
@@ -576,6 +607,7 @@ end
 function FiCo.serialize_config(entity)
     if not (entity and entity.valid) then return end
 
+    ---@cast entity.unit_number -?
     local fico_entity = FiCo:entity(entity.unit_number)
     if not fico_entity then return end
 
@@ -584,7 +616,7 @@ function FiCo.serialize_config(entity)
     }
 end
 
----@param tags Tags?
+---@param tags Tags|filter_combinator.CompactCircuitInfo?
 ---@return FilterCombinatorConfig?
 function FiCo.deserialize_config(tags)
     if not (tags and tags[const.config_tag_name]) then return end
@@ -592,6 +624,8 @@ function FiCo.deserialize_config(tags)
     -- remove blueprint keys that were converted to strings
     local fc_config = tools.copy(tags[const.config_tag_name]) --[[@as FilterCombinatorConfig ]]
     local filters = {}
+
+    ---@cast fc_config.filters +?
     if fc_config.filters then
         for key, value in pairs(fc_config.filters) do
             local new_key = tonumber(key)

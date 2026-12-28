@@ -2,6 +2,7 @@
 -- Data Utility - from flib
 ----------------------------------------------------------------------------------------------------
 assert(data and data.raw)
+---@cast Framework +?
 assert(Framework)
 
 local util = require('util')

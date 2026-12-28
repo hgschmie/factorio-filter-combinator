@@ -1,6 +1,7 @@
 --------------------------------------------------------------------------------
 -- event setup for the mod
 --------------------------------------------------------------------------------
+---@cast script +?
 assert(script)
 
 local Event = require('stdlib.event.event')
@@ -24,6 +25,7 @@ local function on_entity_created(event)
     ---@type Tags?
     local tags = event.tags
 
+    ---@type FilterCombinatorConfig?
     local config = nil
 
     -- see if a ghost (with tags) from a blueprint is replaced
@@ -67,6 +69,7 @@ end
 local function on_entity_cloned(event)
     if not (event and event.source and event.source.valid and event.destination and event.destination.valid) then return end
 
+    ---@cast event.source.unit_number -?
     local src_data = This.fico:entity(event.source.unit_number)
     if not src_data then return end
 
@@ -99,7 +102,10 @@ local function on_entity_settings_pasted(event)
 
     if event.source.force ~= event.destination.force then return end
 
+    ---@cast event.source.unit_number -?
     local src_fc_entity = This.fico:entity(event.source.unit_number)
+
+    ---@cast event.destination.unit_number -?
     local dst_fc_entity = This.fico:entity(event.destination.unit_number)
 
     if not (src_fc_entity and dst_fc_entity) then return end

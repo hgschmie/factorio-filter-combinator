@@ -8,7 +8,7 @@ local const = require('lib.constants')
 ---@field other_mods table<string, string>
 ---@field remote_apis table<string, string>
 ---@field fico FilterCombinator
----@field gui FilterCombinatorGui?
+---@field gui FilterCombinatorGui
 ---@field desc_gui FilterCombinatorDescGui?
 local This = {
     other_mods = {
@@ -27,6 +27,7 @@ function This.boot()
     This.gui = require('scripts.gui') --[[@as FilterCombinatorGui ]]
     This.desc_gui = require('scripts.desc-gui') --[[@as FilterCombinatorDescGui ]]
 
+    ---@cast Framework.ExportedApis +?
     if Framework.ExportedApis then
         -- use get_config(entity_id) to retrieve configuration
         Framework.ExportedApis.get_config = This.fico.getConfig

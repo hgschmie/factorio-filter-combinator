@@ -1,6 +1,7 @@
 ------------------------------------------------------------------------
 -- Filter combinator GUI
 ------------------------------------------------------------------------
+---@cast script +?
 assert(script)
 
 local Event = require('stdlib.event.event')
@@ -15,7 +16,7 @@ local const = require('lib.constants')
 
 ---@class FilterCombinatorGui
 local Gui = {
-    NAME = 'combinator-gui'
+    NAME = 'combinator-gui',
 }
 
 ----------------------------------------------------------------------------------------------------
@@ -55,6 +56,7 @@ end
 function Gui.getUi(gui)
     local gui_events = gui.gui_events
 
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     assert(fc_entity)
 
@@ -97,7 +99,7 @@ function Gui.getUi(gui)
                     },
                 },
             }, -- Title Bar End
-            {  -- Body
+            { -- Body
                 type = 'frame',
                 style = 'entity_frame',
                 children = {
@@ -270,10 +272,12 @@ function Gui.getUi(gui)
                                 vertical_scroll_policy = 'auto-and-reserve-space',
                                 horizontal_scroll_policy = 'never',
                                 children = {
-                                    type = 'table',
-                                    style = 'slot_table',
-                                    name = 'signals',
-                                    column_count = 10,
+                                    {
+                                        type = 'table',
+                                        style = 'slot_table',
+                                        name = 'signals',
+                                        column_count = 10,
+                                    },
                                 },
                             },
                             {
@@ -431,11 +435,11 @@ local function render_network_signals(gui_element, fc_entity, wires)
         if signals then
             local signal_count = 0
             for _, signal in ipairs(signals) do
-                local button = gui_element.add {
+                local _button = gui_element.add {
                     type = 'sprite-button',
                     sprite = signal_converter:signal_to_sprite_name(signal),
                     number = signal.count,
-                    quality = signal.signal.quality,
+                    quality = tostring(signal.signal.quality),
                     style = color_map[connector_id] .. '_circuit_network_content_slot',
                     tooltip = signal_converter:signal_to_prototype(signal).localised_name,
                     elem_tooltip = signal_converter:signal_to_elem_id(signal),
@@ -466,6 +470,7 @@ end
 ---@param event EventData.on_gui_click|EventData.on_gui_closed|framework.gui.custominput_data
 ---@param gui framework.gui
 function Gui.onWindowClosed(event, gui)
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     if fc_entity then This.fico:reconfigure(fc_entity) end
     Framework.gui_manager:destroyGuiByPlayer(event.player_index)
@@ -477,15 +482,18 @@ function Gui.onEditDescription(event, gui)
     local player = Player.get(event.player_index)
     if not player then return end
 
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     if not (fc_entity and fc_entity.main and fc_entity.main.valid) then return end
+
+    ---@cast This.desc_gui -?
 
     if event.element.toggled then
         -- Ignore the on_gui_closed event emitted when player.opened moves to the editor.
         Framework.gui_manager:createCustominput(player.index, {
             input_name = const.custom_input_ignore_close,
             tick = game.tick,
-            element = player.opened,
+            element = player.opened, --[[@as LuaGuiElement? ]]
         })
 
         This.desc_gui.openGui(player, fc_entity.main, event.element)
@@ -508,10 +516,11 @@ local values_on_off = table.invert(on_off_values)
 ---@param event EventData.on_gui_switch_state_changed
 ---@param gui framework.gui
 function Gui.onSwitchEnabled(event, gui)
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     if not fc_entity then return end
 
-    fc_entity.config.enabled = on_off_values[event.element.switch_state]
+    fc_entity.config.enabled = on_off_values[event.element.switch_state] or false
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -528,18 +537,20 @@ local values_incl_excl = table.invert(incl_excl_values)
 ---@param event EventData.on_gui_switch_state_changed
 ---@param gui framework.gui
 function Gui.onSwitchExclusive(event, gui)
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     if not fc_entity then return end
 
-    fc_entity.config.include_mode = incl_excl_values[event.element.switch_state]
+    fc_entity.config.include_mode = incl_excl_values[event.element.switch_state] or false
 end
 
 ----------------------------------------------------------------------------------------------------
 
 --- switch green wire
----@param event EventData.on_gui_checked_state_changed
+---@param _event EventData.on_gui_checked_state_changed
 ---@param gui framework.gui
-function Gui.onSwitchGreenWire(event, gui)
+function Gui.onSwitchGreenWire(_event, gui)
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     if not fc_entity then return end
 
@@ -549,9 +560,10 @@ end
 ----------------------------------------------------------------------------------------------------
 
 --- switch red wire
----@param event EventData.on_gui_checked_state_changed
+---@param _event EventData.on_gui_checked_state_changed
 ---@param gui framework.gui
-function Gui.onSwitchRedWire(event, gui)
+function Gui.onSwitchRedWire(_event, gui)
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     if not fc_entity then return end
 
@@ -560,9 +572,10 @@ end
 
 ----------------------------------------------------------------------------------------------------
 
----@param event  EventData.on_gui_checked_state_changed
+---@param event EventData.on_gui_checked_state_changed
 ---@param gui framework.gui
 function Gui.onToggleWireMode(event, gui)
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     if not fc_entity then return end
 
@@ -574,30 +587,46 @@ end
 ---@param event EventData.on_gui_elem_changed
 ---@param gui framework.gui
 function Gui.onSelectSignal(event, gui)
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id)
     if not fc_entity then return end
 
     if not event.element.tags then return end
 
-    local signal = event.element.elem_value --[[@as SignalID]]
+    local signal = event.element.elem_value --[[@as SignalID?]]
     local slot = event.element.tags.idx --[[@as number]]
 
     if signal then
         local quality = signal.quality or 'normal'
         local type = signal.type or 'item'
         for _, filter in pairs(fc_entity.config.filters) do
+            ---@cast filter.value -?
             if filter.value.name == signal.name and filter.value.type == type and filter.value.quality == quality then
                 event.element.elem_value = nil
                 local player = Player.get(event.player_index)
-                local item_name = prototypes[type == 'virtual' and 'virtual_signal' or type][signal.name].localised_name
-                player.create_local_flying_text { text = { const:locale('signal-selected'), item_name }, create_at_cursor = true }
-                player.play_sound { path = 'utility/cannot_build', position = player.position, volume = 1 }
+                if player then
+                    local item_type = prototypes[type == 'virtual' and 'virtual_signal' or type]
+                    if item_type then
+                        local item_name = item_type[signal.name]
+                        if item_name then
+                            player.create_local_flying_text {
+                                text = { const:locale('signal-selected'), item_name.localised_name },
+                                create_at_cursor = true,
+                            }
+                            player.play_sound {
+                                path = 'utility/cannot_build',
+                                position = player.position,
+                                volume_modifier = 1,
+                            }
+                        end
+                    end
+                end
                 return
             end
         end
 
         fc_entity.config.filters[slot] = {
-            value = { name = signal.name, type = type, quality = quality, comparator = '=', },
+            value = { name = signal.name, type = type, quality = quality, comparator = '=' },
             min = 1,
         }
     else
@@ -630,7 +659,7 @@ local function make_grid_buttons(gui, fc_entity)
                 handler = { [defines.events.on_gui_elem_changed] = gui.gui_events.onSelectSignal },
             }
             if filters[idx] and filters[idx].value then
-                entry.signal = { name = filters[idx].value.name, type = filters[idx].value.type, quality = filters[idx].value.quality, }
+                entry.signal = { name = filters[idx].value.name, type = filters[idx].value.type, quality = filters[idx].value.quality }
                 has_signals = true
             end
             table.insert(list, entry)
@@ -648,32 +677,31 @@ end
 ----------------------------------------------------------------------------------------------------
 
 ---@param gui framework.gui
----@param connection_state table<defines.wire_connector_id, boolean> Network state, as returned by refresh_gui
 ---@param fc_entity FilterCombinatorData
-local function update_gui(gui, connection_state, fc_entity)
+local function update_gui(gui, fc_entity)
     local fc_config = fc_entity.config
 
-    local on_off = gui:findElement('on-off')
+    local on_off = assert(gui:findElement('on-off'))
     on_off.switch_state = values_on_off[fc_config.enabled]
 
-    local incl_excl = gui:findElement('incl-excl')
+    local incl_excl = assert(gui:findElement('incl-excl'))
     incl_excl.switch_state = values_incl_excl[fc_config.include_mode]
 
-    local mode_wire = gui:findElement('mode-wire')
+    local mode_wire = assert(gui:findElement('mode-wire'))
     mode_wire.state = fc_config.use_wire
 
-    local wire_select = gui:findElement('wire-select')
+    local wire_select = assert(gui:findElement('wire-select'))
     wire_select.visible = fc_config.use_wire
 
-    local item_grid = gui:findElement('item-grid')
+    local item_grid = assert(gui:findElement('item-grid'))
     item_grid.visible = not fc_config.use_wire
-    local item_grid_label = gui:findElement('item-grid-label')
+    local item_grid_label = assert(gui:findElement('item-grid-label'))
     item_grid_label.visible = not fc_config.use_wire
 
-    local red_wire = gui:findElement('red-wire-indicator')
+    local red_wire = assert(gui:findElement('red-wire-indicator'))
     red_wire.state = fc_config.filter_wire == defines.wire_type.red
 
-    local green_wire = gui:findElement('green-wire-indicator')
+    local green_wire = assert(gui:findElement('green-wire-indicator'))
     green_wire.state = fc_config.filter_wire == defines.wire_type.green
 
     local slot_buttons = make_grid_buttons(gui, fc_entity)
@@ -685,13 +713,13 @@ end
 local function update_description(gui, description)
     local has_description = description ~= ''
 
-    local add_description = gui:findElement('add-description')
+    local add_description = assert(gui:findElement('add-description'))
     add_description.visible = not has_description
 
-    local description_view = gui:findElement('description-view')
+    local description_view = assert(gui:findElement('description-view'))
     description_view.visible = has_description
 
-    local description_text = gui:findElement('description-text')
+    local description_text = assert(gui:findElement('description-text'))
     description_text.caption = description
 end
 
@@ -701,38 +729,42 @@ end
 local function refresh_gui(gui, fc_entity)
     local fc_config = fc_entity.config
 
+    ---@type defines.entity_status?
     local entity_status = (not fc_config.enabled) and defines.entity_status.disabled -- if not enabled, status is disabled
         or fc_config.status                                                          -- if enabled, the registered state takes precedence if present
-        or defines.entity_status.working                                             -- otherwise, it is working
+        or defines.entity_status.working -- otherwise, it is working
+    ---@cast entity_status -?
 
-    local lamp = gui:findElement('status-lamp')
-    lamp.sprite = tools.STATUS_SPRITES[entity_status]
+    local lamp = assert(gui:findElement('status-lamp'))
+    lamp.sprite = assert(tools.STATUS_SPRITES[entity_status])
 
-    local status = gui:findElement('status-label')
+    local status = assert(gui:findElement('status-label'))
     status.caption = { tools.STATUS_NAMES[entity_status] }
 
     -- render input signals
-    local input_signals = gui:findElement('input-signal-view')
+    local input_signals = assert(gui:findElement('input-signal-view'))
     render_network_signals(input_signals, fc_entity, { defines.wire_connector_id.combinator_input_green, defines.wire_connector_id.combinator_input_red })
 
     -- render output signals
-    local output_signals = gui:findElement('output-signal-view')
+    local output_signals = assert(gui:findElement('output-signal-view'))
     render_network_signals(output_signals, fc_entity, { defines.wire_connector_id.combinator_output_green, defines.wire_connector_id.combinator_output_red })
 
     local connection_state = {}
 
     -- render network ids for Input/Output network header
     for _, pin in pairs { 'input', 'output' } do
-        local connections = gui:findElement('connections_' .. pin)
+        local connections = assert(gui:findElement('connections_' .. pin))
         connections.caption = { 'gui-control-behavior.not-connected' }
         for _, color in pairs { 'red', 'green' } do
             local pin_name = ('combinator_%s_%s'):format(pin, color)
 
+            ---@type defines.wire_connector_id?
             local connector_id = defines.wire_connector_id[pin_name]
+            ---@cast connector_id -?
             local wire_connector = fc_entity.main.get_wire_connector(connector_id, false)
             local connect = false
 
-            local wire_connection = gui:findElement(pin_name)
+            local wire_connection = assert(gui:findElement(pin_name))
             wire_connection.caption = nil
 
             if wire_connector then
@@ -760,11 +792,11 @@ end
 ---@param gui framework.gui
 ---@return boolean
 function Gui.guiUpdater(gui)
+    ---@cast gui.entity_id -?
     local fc_entity = This.fico:entity(gui.entity_id) --[[@as FilterCombinatorData ]]
     if not fc_entity then return false end
 
-    ---@type filter_combinator.GuiContext
-    local context = gui.context
+    local context = gui.context --[[@as filter_combinator.GuiContext ]]
 
     This.fico:tick(fc_entity)
 
@@ -778,7 +810,7 @@ function Gui.guiUpdater(gui)
     local refresh_description = context.last_description ~= description
 
     if refresh_config or refresh_state then
-        update_gui(gui, connection_state, fc_entity)
+        update_gui(gui, fc_entity)
     end
 
     if refresh_description then
@@ -817,13 +849,16 @@ function Gui.onGuiOpened(event)
     local fc_entity = This.fico:entity(entity.unit_number) --[[@as FilterCombinatorData ]]
 
     if not fc_entity then
-        log('Data missing for ' ..
-            event.entity.name .. ' on ' .. event.entity.surface.name .. ' at ' .. serpent.line(event.entity.position) .. ' refusing to display UI')
+        assert(event.entity)
+        log('Data missing for ' .. event.entity.name
+            .. ' on ' .. event.entity.surface.name
+            .. ' at ' .. serpent.line(event.entity.position)
+            .. ' refusing to display UI')
         player.opened = nil
         return
     end
 
-    ---@class filter_combinator.GuiContext
+    ---@class filter_combinator.GuiContext: framework.gui.context
     ---@field last_config FilterCombinatorConfig?
     ---@field last_connection_state table<defines.wire_connector_id, boolean>?
     ---@field last_description string?
@@ -839,8 +874,7 @@ function Gui.onGuiOpened(event)
         parent = player.gui.screen,
         ui_tree_provider = Gui.getUi,
         context = gui_context,
-        update_callback = Gui.guiUpdater,
-        entity_id = entity.unit_number
+        entity_id = entity.unit_number,
     }
 
     player.opened = gui.root

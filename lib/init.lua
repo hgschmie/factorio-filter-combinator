@@ -9,6 +9,7 @@ local this = require('lib.this')
 local framework = require('framework.init')
 framework:init(this.framework_init)
 
+---@cast script +?
 if script then
     this.boot()
 end

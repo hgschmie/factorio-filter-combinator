@@ -2,12 +2,15 @@
 -- Prototypes for all internal combinators, both regular and debug mode
 ------------------------------------------------------------------------
 
+---@namespace data
+
 local util = require('util')
 
 local const = require('lib.constants')
 
 local collision_mask_util = require('collision-mask-util')
 
+---@type EntityPrototypeFlags
 local combinator_flags = {
     'placeable-off-grid',
     'not-repairable',
@@ -21,10 +24,11 @@ local combinator_flags = {
     'not-in-made-in',
 }
 
----@param source CombinatorPrototype
+---@param source CombinatorPrototype?
 ---@param name string
 ---@return CombinatorPrototype combinator
 local function create_combinator(source, name)
+    assert(source)
     local c = util.copy(source)
 
     -- PrototypeBase
@@ -125,8 +129,13 @@ debug_dc.draw_circuit_wires = true
 
 local tint = { r = 0, g = 0.8, b = 0.6, a = 1}
 for _, directions in pairs({'north', 'south','east','west'}) do
+    assert(debug_ac.sprites and debug_ac.sprites[directions] and debug_ac.sprites[directions].layers and debug_ac.sprites[directions].layers[1])
     debug_ac.sprites[directions].layers[1].tint = tint
+
+    assert(debug_cc.sprites and debug_cc.sprites[directions] and debug_cc.sprites[directions].layers and debug_cc.sprites[directions].layers[1])
     debug_cc.sprites[directions].layers[1].tint = tint
+
+    assert(debug_dc.sprites and debug_dc.sprites[directions] and debug_dc.sprites[directions].layers and debug_dc.sprites[directions].layers[1])
     debug_dc.sprites[directions].layers[1].tint = tint
 end
 

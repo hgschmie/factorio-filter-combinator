@@ -11,7 +11,8 @@
     "base >= 2.1.7",
     "(?)even-pickier-dollies",
     "(?)compaktcircuit",
-    "(?)compaktcircuit-factorio21"
+    "(?)compaktcircuit-factorio21",
+    "(?)compakt-circuits-redux"
   ],
   "package": {
     "git_publish_branch": "main",

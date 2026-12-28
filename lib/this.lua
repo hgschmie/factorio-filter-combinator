@@ -14,6 +14,7 @@ local This = {
     other_mods = {
         compaktcircuit = 'compaktcircuit',
         ['compaktcircuit-factorio21'] = 'compaktcircuit',
+        ['compakt-circuits-redux'] = 'compaktcircuit',
     },
     remote_apis = {
         compaktcircuit = 'compaktcircuit',

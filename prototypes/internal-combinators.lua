@@ -37,8 +37,8 @@ local function create_combinator(source, name)
     -- CombinatorPrototype
     c.energy_source = { type = 'void' }
     c.active_energy_usage = '0.001W'
-    c.sprites = util.empty_sprite() --[[@as Sprite]]
-    c.activity_led_sprites = util.empty_sprite() --[[@as Sprite]]
+    c.sprites = util.empty_sprite()
+    c.activity_led_sprites = util.empty_sprite()
     c.activity_led_light_offsets = { { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } }
     c.activity_led_light = nil
     c.draw_circuit_wires = false
@@ -60,27 +60,27 @@ end
 --------------------------------------------------------------------------------
 
 local dc = create_combinator(data.raw['decider-combinator']['decider-combinator'], const.internal_dc_name) --[[@as DeciderCombinatorPrototype ]]
-dc.greater_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-dc.greater_or_equal_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-dc.less_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-dc.equal_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-dc.not_equal_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-dc.less_or_equal_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
+dc.greater_symbol_sprites = util.empty_sprite()
+dc.greater_or_equal_symbol_sprites = util.empty_sprite()
+dc.less_symbol_sprites = util.empty_sprite()
+dc.equal_symbol_sprites = util.empty_sprite()
+dc.not_equal_symbol_sprites = util.empty_sprite()
+dc.less_or_equal_symbol_sprites = util.empty_sprite()
 
 --------------------------------------------------------------------------------
 
 local ac = create_combinator(data.raw['arithmetic-combinator']['arithmetic-combinator'], const.internal_ac_name) --[[@as ArithmeticCombinatorPrototype ]]
-ac.plus_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.minus_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.multiply_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.divide_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.modulo_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.power_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.left_shift_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.right_shift_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.and_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.or_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
-ac.xor_symbol_sprites = util.empty_sprite() --[[@as Sprite]]
+ac.plus_symbol_sprites = util.empty_sprite()
+ac.minus_symbol_sprites = util.empty_sprite()
+ac.multiply_symbol_sprites = util.empty_sprite()
+ac.divide_symbol_sprites = util.empty_sprite()
+ac.modulo_symbol_sprites = util.empty_sprite()
+ac.power_symbol_sprites = util.empty_sprite()
+ac.left_shift_symbol_sprites = util.empty_sprite()
+ac.right_shift_symbol_sprites = util.empty_sprite()
+ac.and_symbol_sprites = util.empty_sprite()
+ac.or_symbol_sprites = util.empty_sprite()
+ac.xor_symbol_sprites = util.empty_sprite()
 
 --------------------------------------------------------------------------------
 
@@ -90,8 +90,8 @@ local cc = util.copy(data.raw['constant-combinator']['constant-combinator']) --[
 cc.name = const.internal_cc_name
 
 -- ConstantCombinatorPrototype
-cc.sprites = util.empty_sprite() --[[@as Sprite]]
-cc.activity_led_sprites = util.empty_sprite() --[[@as Sprite]]
+cc.sprites = util.empty_sprite()
+cc.activity_led_sprites = util.empty_sprite()
 cc.activity_led_light_offsets = { { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } }
 cc.activity_led_light = nil
 cc.draw_circuit_wires = false

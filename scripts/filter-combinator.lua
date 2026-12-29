@@ -122,7 +122,6 @@ local function assign_filters(control, filters)
         control.remove_section(i)
     end
 
-    ---@type integer
     local idx = 0
 
     ---@type table<SignalIDType, table<string, table<QualityID, integer>>>
@@ -171,7 +170,7 @@ end
 ---@type table<defines.wire_type, string>
 local invert_table = table.invert(defines.wire_type)
 
----@param circuit string
+---@param circuit string?
 ---@param wire string
 ---@return defines.wire_connector_id
 local function get_wire_name(circuit, wire)
@@ -187,17 +186,13 @@ end
 local function connect_wire(fc_entity, wire_cfg, wire_type)
     wire_type = wire_type or defines.wire_type
     local wire = wire_type[wire_cfg.wire or 'red']
-    ---@cast wire -?
     local wire_name = invert_table[wire]
     ---@cast wire_name -?
 
     assert(fc_entity.ref[wire_cfg.src])
     assert(fc_entity.ref[wire_cfg.dst])
 
-    ---@cast wire_cfg.src_circuit -?
     local src_connector = fc_entity.ref[wire_cfg.src].get_wire_connector(get_wire_name(wire_cfg.src_circuit, wire_name), false)
-
-    ---@cast wire_cfg.dst_circuit -?
     local dst_connector = fc_entity.ref[wire_cfg.dst].get_wire_connector(get_wire_name(wire_cfg.dst_circuit, wire_name), false)
 
     if src_connector and dst_connector then
@@ -209,20 +204,16 @@ end
 ---@param wire_cfg FcWireConfig
 local function disconnect_wire(fc_entity, wire_cfg)
     local wire = defines.wire_type[wire_cfg.wire or 'red']
-    ---@cast wire -?
     local wire_name = invert_table[wire]
     ---@cast wire_name -?
 
     assert(fc_entity.ref[wire_cfg.src])
 
-    ---@cast wire_cfg.src_circuit -?
     local src_connector = assert(wire_cfg.src and fc_entity.ref[wire_cfg.src].get_wire_connector(get_wire_name(wire_cfg.src_circuit, wire_name), true))
-
     local dst_connector
 
     if wire_cfg.dst then
         assert(fc_entity.ref[wire_cfg.dst])
-        ---@cast wire_cfg.dst_circuit -?
         dst_connector = wire_cfg.dst and fc_entity.ref[wire_cfg.dst].get_wire_connector(get_wire_name(wire_cfg.dst_circuit, wire_name), true)
     end
 
@@ -257,20 +248,16 @@ local signal_each = { type = 'virtual', name = 'signal-each', quality = 'normal'
 
 ---@class DcConfig
 ---@field src string
----@field first_signal SignalID?
 ---@field comparator ComparatorString
 ---@field second_constant integer
----@field output_signal SignalID?
 ---@field copy_count_from_input boolean?
----@field red_network boolean?
----@field green_network boolean?
+---@field green_network boolean
 
----@type table<string, DcConfig[]>
 local DC_CONFIG = {
     init = {
-        { src = 'pos_split', comparator = '>',  second_constant = 0 },
-        { src = 'neg_split', comparator = '<',  second_constant = 0 },
-        { src = 'sig_norm',  comparator = '!=', second_constant = 0, copy_count_from_input = false, }
+        { src = 'pos_split', comparator = '>',  second_constant = 0, green_network = true, },
+        { src = 'neg_split', comparator = '<',  second_constant = 0, green_network = true, },
+        { src = 'sig_norm',  comparator = '!=', second_constant = 0, green_network = true, copy_count_from_input = false, }
     },
 
     exclude = {
@@ -283,14 +270,6 @@ local DC_CONFIG = {
         { src = 'neg_filter', comparator = '>', second_constant = 0, green_network = false, },
     },
 }
----@class AcConfig
----@field src string
----@field first_signal string?
----@field operation string
----@field second_constant number
----@field output_signal string?
-
----@type table<string, AcConfig[]>
 
 local AC_CONFIG = {
     init = {
@@ -299,6 +278,7 @@ local AC_CONFIG = {
 }
 
 ---@type table<string, FcWireConfig[]>
+
 local WIRING = {
     -- the base wiring that needs to be done when the fc is created
     init = {
@@ -403,16 +383,16 @@ local function configure_dc(fc_entity, dc_config)
 
     ---@type DeciderCombinatorCondition
     local condition = {
-        first_signal = dc_config.first_signal or signal_each,
+        first_signal = signal_each,
         comparator = dc_config.comparator,
         constant = dc_config.second_constant
     }
 
     ---@type DeciderCombinatorOutput
     local output = {
-        signal = dc_config.output_signal or signal_each,
+        signal = signal_each,
         copy_count_from_input = dc_config.copy_count_from_input,
-        networks = { red = dc_config.red_network == nil and true or dc_config.red_network, green = dc_config.green_network == nil and true or dc_config.green_network, }
+        networks = { red = true, green = dc_config.green_network, }
     }
 
     local dc_control_behavior = assert(fc_entity.ref[dc_config.src]).get_or_create_control_behavior() --[[@as LuaDeciderCombinatorControlBehavior]]
@@ -483,7 +463,6 @@ function FiCo:reconfigure(fc_entity, fc_config)
     -- control include/exclude
     local dc_cfg = fc_entity.config.include_mode and 'include' or 'exclude'
     if dc_cfg ~= fc_entity.state.dc then
-        assert(DC_CONFIG[dc_cfg])
         for _, behavior in pairs(DC_CONFIG[dc_cfg]) do
             configure_dc(fc_entity, behavior)
         end
@@ -529,13 +508,11 @@ function FiCo:create_sub_entities(fc_entity)
         ac_control_behavior.parameters = parameters
     end
 
-    assert(DC_CONFIG.init)
     for _, behavior in pairs(DC_CONFIG.init) do
         configure_dc(fc_entity, behavior)
     end
 
     -- setup the initial wiring
-    assert(WIRING.init)
     for _, connect in pairs(WIRING.init) do
         connect_wire(fc_entity, connect)
     end

@@ -74,20 +74,17 @@ return {
 
         local data_util = require('framework.prototypes.data-util')
 
-        ---@type data.ArithmeticCombinatorPrototype?
         local fc_entity_packed = data_util.copy_entity_prototype(data.raw['arithmetic-combinator'][const.filter_combinator_name], const.filter_combinator_name_packed, true)
 
-        if fc_entity_packed then
-            -- ArithmeticCombinatorPrototype
-            for _, field in pairs(const.ac_sprites) do
-                fc_entity_packed[field] = util.empty_sprite()
-            end
-
-            fc_entity_packed.hidden = true
-            fc_entity_packed.hidden_in_factoriopedia = true
-
-            data:extend { fc_entity_packed }
+        -- ArithmeticCombinatorPrototype
+        for _, field in pairs(const.ac_sprites) do
+            fc_entity_packed[field] = util.empty_sprite()
         end
+
+        fc_entity_packed.hidden = true
+        fc_entity_packed.hidden_in_factoriopedia = true
+
+        data:extend { fc_entity_packed }
     end,
 
     --------------------------------------------------------------------------------

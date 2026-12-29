@@ -24,8 +24,8 @@ local This = {
 
 function This.boot()
     This.fico = require('scripts.filter-combinator')
-    This.gui = require('scripts.gui') --[[@as FilterCombinatorGui ]]
-    This.desc_gui = require('scripts.desc-gui') --[[@as FilterCombinatorDescGui ]]
+    This.gui = require('scripts.gui')
+    This.desc_gui = require('scripts.desc-gui')
 
     ---@cast Framework.ExportedApis +?
     if Framework.ExportedApis then

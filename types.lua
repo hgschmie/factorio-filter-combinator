@@ -7,7 +7,7 @@
 -- this.lua
 ----------------------------------------------------------------------------------------------------
 
----@class factorio.Storage
+---@class (partial) FactorioStorage
 ---@field fc_data fico.Storage?
 storage = {}
 
@@ -38,6 +38,7 @@ storage = {}
 
 ---@class (partial) LuaRemote.InterfaceMap
 ---@field compaktcircuit CompaktCircuitRemoteInterface
+---@field PickerDollies epd.RemoteInterface
 
 ---@class CompaktCircuitAddCombinatorParams
 ---@field name string
@@ -46,9 +47,6 @@ storage = {}
 
 ---@class CompaktCircuitRemoteInterface
 ---@field add_combinator fun(params: CompaktCircuitAddCombinatorParams)
-
----@class (partial) LuaRemote.InterfaceMap
----@field PickerDollies epd.RemoteInterface
 
 ---@class epd.RemoteInterface
 ---@field dolly_moved_entity_id fun(): defines.events

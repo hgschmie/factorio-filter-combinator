@@ -1,7 +1,6 @@
 This, Framework = require('lib.init')()
 
 for main_unit_number, fc_entity in pairs(This.fico:entities()) do
-    ---@cast fc_entity.ref -?
     ---@cast fc_entity.ref.main-?
     if not fc_entity.ref.main.valid then
         This.fico:destroy(main_unit_number)

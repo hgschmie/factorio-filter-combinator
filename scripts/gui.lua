@@ -439,7 +439,7 @@ local function render_network_signals(gui_element, fc_entity, wires)
                     type = 'sprite-button',
                     sprite = signal_converter:signal_to_sprite_name(signal),
                     number = signal.count,
-                    quality = tostring(signal.signal.quality),
+                    quality = tostring(signal.signal.quality or 'normal'),
                     style = color_map[connector_id] .. '_circuit_network_content_slot',
                     tooltip = signal_converter:signal_to_prototype(signal).localised_name,
                     elem_tooltip = signal_converter:signal_to_elem_id(signal),
@@ -729,14 +729,12 @@ end
 local function refresh_gui(gui, fc_entity)
     local fc_config = fc_entity.config
 
-    ---@type defines.entity_status?
     local entity_status = (not fc_config.enabled) and defines.entity_status.disabled -- if not enabled, status is disabled
         or fc_config.status                                                          -- if enabled, the registered state takes precedence if present
         or defines.entity_status.working -- otherwise, it is working
-    ---@cast entity_status -?
 
     local lamp = assert(gui:findElement('status-lamp'))
-    lamp.sprite = assert(tools.STATUS_SPRITES[entity_status])
+    lamp.sprite = tools.STATUS_SPRITES[entity_status] or tools.STATUS_LEDS.RED
 
     local status = assert(gui:findElement('status-label'))
     status.caption = { tools.STATUS_NAMES[entity_status] }
@@ -758,7 +756,6 @@ local function refresh_gui(gui, fc_entity)
         for _, color in pairs { 'red', 'green' } do
             local pin_name = ('combinator_%s_%s'):format(pin, color)
 
-            ---@type defines.wire_connector_id?
             local connector_id = defines.wire_connector_id[pin_name]
             ---@cast connector_id -?
             local wire_connector = fc_entity.main.get_wire_connector(connector_id, false)
@@ -793,7 +790,7 @@ end
 ---@return boolean
 function Gui.guiUpdater(gui)
     ---@cast gui.entity_id -?
-    local fc_entity = This.fico:entity(gui.entity_id) --[[@as FilterCombinatorData ]]
+    local fc_entity = This.fico:entity(gui.entity_id)
     if not fc_entity then return false end
 
     local context = gui.context --[[@as filter_combinator.GuiContext ]]
@@ -839,14 +836,14 @@ function Gui.onGuiOpened(event)
     local player = Player.get(event.player_index)
     if not player then return end
 
-    local entity = event and event.entity --[[@as LuaEntity]]
+    local entity = event and event.entity
     if not entity then
         player.opened = nil
         return
     end
 
     assert(entity.unit_number)
-    local fc_entity = This.fico:entity(entity.unit_number) --[[@as FilterCombinatorData ]]
+    local fc_entity = This.fico:entity(entity.unit_number)
 
     if not fc_entity then
         assert(event.entity)

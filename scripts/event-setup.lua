@@ -22,7 +22,6 @@ local function on_entity_created(event)
     local entity = event and event.entity
     if not (entity and entity.valid) then return end
 
-    ---@type Tags?
     local tags = event.tags
 
     ---@type FilterCombinatorConfig?

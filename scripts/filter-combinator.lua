@@ -132,6 +132,7 @@ local function assign_filters(control, filters)
         ---@cast filter.min -?
 
         local type = signal.type or 'item'
+        signal.quality = signal.quality or 'normal'
         cache[type] = cache[type] or {}
         cache[type][signal.name] = cache[type][signal.name] or {}
 

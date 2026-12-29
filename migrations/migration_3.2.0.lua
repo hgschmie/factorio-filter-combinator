@@ -23,11 +23,12 @@ for main_unit_number, fc_entity in pairs(This.fico:entities()) do
                 if signal.signal then
                     ---@cast signal.signal.name -?
                     -- only add signals that actually exist
-                    local type = signal.signal.type == 'virtual' and 'virtual_signal' or signal.signal.type
+                    local signal_type = signal.signal.type or 'item'
+                    local type = signal_type == 'virtual' and 'virtual_signal' or signal_type
                     if prototypes[type][signal.signal.name] then
                         ---@type LogisticFilter
                         local filter = {
-                            value = { name = signal.signal.name, type = signal.signal.type, quality = 'normal' },
+                            value = { name = signal.signal.name, type = signal_type, quality = 'normal' },
                             min = 1,
                         }
                         table.insert(filters, filter)

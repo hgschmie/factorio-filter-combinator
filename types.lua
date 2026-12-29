@@ -63,4 +63,3 @@ storage = {}
 ---@field start_pos MapPosition The start position from which the entity was moved
 ---@field start_direction defines.direction The start direction of the entity (since 2.5.0)
 ---@field start_unit_number integer? The original unit number of the entity (since 2.5.0)
-

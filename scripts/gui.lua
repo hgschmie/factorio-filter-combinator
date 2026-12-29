@@ -601,8 +601,10 @@ function Gui.onSelectSignal(event, gui)
         local type = signal.type or 'item'
         for _, filter in pairs(fc_entity.config.filters) do
             ---@cast filter.value -?
-            if filter.value.name == signal.name and filter.value.type == type and filter.value.quality == quality then
-                event.element.elem_value = nil
+            if filter.value.name == signal.name and (filter.value.type or 'item') == type and (filter.value.quality or 'normal') == quality then
+                local previous = fc_entity.config.filters[slot]
+                local value = previous and previous.value
+                event.element.elem_value = value and { name = value.name, type = value.type, quality = value.quality } or nil
                 local player = Player.get(event.player_index)
                 if player then
                     local item_type = prototypes[type == 'virtual' and 'virtual_signal' or type]
@@ -645,6 +647,11 @@ local function make_grid_buttons(gui, fc_entity)
     local filters = fc_entity.config.filters
     local list = {}
 
+    local last_slot = 0
+    for idx, filter in pairs(filters) do
+        if type(idx) == 'number' and filter.value and idx > last_slot then last_slot = idx end
+    end
+
     local base = 0
 
     repeat
@@ -667,7 +674,7 @@ local function make_grid_buttons(gui, fc_entity)
 
         base = base + 10
         -- exit if there are at least two rows and one is a full row of empty signals
-    until base > 10 and not has_signals
+    until base > 10 and base >= last_slot and not has_signals
 
     return list
 end

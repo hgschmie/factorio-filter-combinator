@@ -10,7 +10,10 @@ for entity_id, fc_entity in pairs(This.fico:entities()) do
 
         fc_entity.config.filters = fc_entity.config.filters or {}
 
-        This.fico:reconfigure(fc_entity)
+        -- migration_3.2.0 rebuilds and configures pre-3.2 circuits.
+        if fc_entity.ref.pos_split then
+            This.fico:reconfigure(fc_entity)
+        end
     else
         This.fico:destroy(entity_id)
     end

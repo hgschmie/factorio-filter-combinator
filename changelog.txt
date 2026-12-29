@@ -1,6 +1,6 @@
 ---------------------------------------------------------------------------------------------------
 Version: 4.1.4
-Date: ????
+Date: 2026-12-29
   Changes:
     - Support packed combinators in Compact Circuits (Redux).
     - Add Russian localization. Thanks to Eldrinn-Elantey for PR #7.

@@ -607,6 +607,7 @@ function Gui.onSelectSignal(event, gui)
                 event.element.elem_value = value and { name = value.name, type = value.type, quality = value.quality } or nil
                 local player = Player.get(event.player_index)
                 if player then
+                    ---@type LuaCustomTable<string, LuaPrototypeBase>?
                     local item_type = prototypes[type == 'virtual' and 'virtual_signal' or type]
                     if item_type then
                         local item_name = item_type[signal.name]

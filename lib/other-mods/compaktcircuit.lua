@@ -31,6 +31,7 @@ local function ccs_create_packed_entity(info, surface, position, force)
         direction = info.direction,
         force = force,
         raise_built = false,
+        create_build_effect_smoke = false,
     })
 
     local config = This.fico.deserialize_config(info)
